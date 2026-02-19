@@ -1,0 +1,18 @@
+[target.thumbv6m-none-eabi]
+# flip-link: rearranges memory so stack overflows are caught
+# instead of silently corrupting data
+runner = "elf2uf2-rs"
+rustflags = [
+    "-C", "linker=flip-link",
+    "-C", "link-arg=--nmagic",           # don't page-align sections (saves space)
+    "-C", "link-arg=-Tlink.x",           # use the memory layout from memory.x
+    "-C", "link-arg=-Tdefmt.x",          # enable defmt logging framework
+]
+
+[build]
+# Every `cargo build` targets the RP2040's ARM Cortex-M0+ processor
+# without this, it would try to build for your Mac's x86/ARM chip
+target = "thumbv6m-none-eabi"
+
+[env]
+DEFMT_LOG = "debug"

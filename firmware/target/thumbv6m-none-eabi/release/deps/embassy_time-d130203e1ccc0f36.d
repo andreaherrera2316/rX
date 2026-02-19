@@ -1,0 +1,15 @@
+/Users/andy/Desktop/rX/firmware/target/thumbv6m-none-eabi/release/deps/embassy_time-d130203e1ccc0f36.d: /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/lib.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/fmt.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/delay.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/duration.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/instant.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/timer.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/../README.md
+
+/Users/andy/Desktop/rX/firmware/target/thumbv6m-none-eabi/release/deps/libembassy_time-d130203e1ccc0f36.rlib: /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/lib.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/fmt.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/delay.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/duration.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/instant.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/timer.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/../README.md
+
+/Users/andy/Desktop/rX/firmware/target/thumbv6m-none-eabi/release/deps/libembassy_time-d130203e1ccc0f36.rmeta: /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/lib.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/fmt.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/delay.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/duration.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/instant.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/timer.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/../README.md
+
+/Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/lib.rs:
+/Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/fmt.rs:
+/Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/delay.rs:
+/Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/duration.rs:
+/Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/instant.rs:
+/Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/timer.rs:
+/Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-time-0.5.0/src/../README.md:
+
+# env-dep:DEFMT_LOG=debug

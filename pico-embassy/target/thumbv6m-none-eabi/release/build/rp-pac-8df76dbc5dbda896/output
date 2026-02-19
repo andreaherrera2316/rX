@@ -1,0 +1,3 @@
+cargo:rustc-link-search=/Users/andy/Desktop/rX/pico-embassy/target/thumbv6m-none-eabi/release/build/rp-pac-8df76dbc5dbda896/out
+cargo:rerun-if-changed=device.x
+cargo:rerun-if-changed=build.rs

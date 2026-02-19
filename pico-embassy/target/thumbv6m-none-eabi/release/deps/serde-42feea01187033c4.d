@@ -1,0 +1,14 @@
+/Users/andy/Desktop/rX/pico-embassy/target/thumbv6m-none-eabi/release/deps/serde-42feea01187033c4.d: /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/lib.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/integer128.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/mod.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/de.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/ser.rs /Users/andy/Desktop/rX/pico-embassy/target/thumbv6m-none-eabi/release/build/serde-dc76d2e563b12eeb/out/private.rs
+
+/Users/andy/Desktop/rX/pico-embassy/target/thumbv6m-none-eabi/release/deps/libserde-42feea01187033c4.rlib: /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/lib.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/integer128.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/mod.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/de.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/ser.rs /Users/andy/Desktop/rX/pico-embassy/target/thumbv6m-none-eabi/release/build/serde-dc76d2e563b12eeb/out/private.rs
+
+/Users/andy/Desktop/rX/pico-embassy/target/thumbv6m-none-eabi/release/deps/libserde-42feea01187033c4.rmeta: /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/lib.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/integer128.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/mod.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/de.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/ser.rs /Users/andy/Desktop/rX/pico-embassy/target/thumbv6m-none-eabi/release/build/serde-dc76d2e563b12eeb/out/private.rs
+
+/Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/lib.rs:
+/Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/integer128.rs:
+/Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/mod.rs:
+/Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/de.rs:
+/Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/ser.rs:
+/Users/andy/Desktop/rX/pico-embassy/target/thumbv6m-none-eabi/release/build/serde-dc76d2e563b12eeb/out/private.rs:
+
+# env-dep:OUT_DIR=/Users/andy/Desktop/rX/pico-embassy/target/thumbv6m-none-eabi/release/build/serde-dc76d2e563b12eeb/out

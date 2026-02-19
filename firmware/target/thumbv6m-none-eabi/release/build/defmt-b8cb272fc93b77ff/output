@@ -1,0 +1,4 @@
+cargo:rustc-link-search=/Users/andy/Desktop/rX/firmware/target/thumbv6m-none-eabi/release/build/defmt-b8cb272fc93b77ff/out
+cargo:rustc-cfg=no_cas
+cargo:rustc-check-cfg=cfg(c_variadic)
+cargo:rustc-check-cfg=cfg(no_cas)

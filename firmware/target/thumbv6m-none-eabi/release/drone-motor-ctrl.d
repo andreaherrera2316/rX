@@ -1,0 +1,1 @@
+/Users/andy/Desktop/rX/firmware/target/thumbv6m-none-eabi/release/drone-motor-ctrl: /Users/andy/Desktop/rX/firmware/pico-main/build.rs /Users/andy/Desktop/rX/firmware/pico-main/memory.x /Users/andy/Desktop/rX/firmware/pico-main/src/main.rs /Users/andy/Desktop/rX/firmware/pico-main/src/mic.rs /Users/andy/Desktop/rX/firmware/pico-main/src/motor.rs

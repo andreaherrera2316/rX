@@ -1,0 +1,2 @@
+cargo:rustc-link-search=/Users/andy/Desktop/rX/firmware/target/thumbv6m-none-eabi/release/build/drone-motor-ctrl-953ca5d065683989/out
+cargo:rerun-if-changed=memory.x

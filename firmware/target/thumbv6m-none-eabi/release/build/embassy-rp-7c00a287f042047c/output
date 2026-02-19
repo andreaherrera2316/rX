@@ -1,0 +1,4 @@
+cargo:rustc-link-search=/Users/andy/Desktop/rX/firmware/target/thumbv6m-none-eabi/release/build/embassy-rp-7c00a287f042047c/out
+cargo:rerun-if-changed=build.rs
+cargo:rerun-if-changed=link-rp.x.in
+cargo::rustc-check-cfg=cfg(has_fpu)

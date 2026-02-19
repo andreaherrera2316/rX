@@ -1,0 +1,16 @@
+# Rust workspace — groups all Pico firmware projects.
+#
+# Why a workspace?
+#   - One `cargo build` from here builds every Pico project
+#   - Shared Cargo.lock = no version drift between chips
+#   - Add a new Pico: create a folder, add it to `members`
+#
+# To build everything:   cargo build --release
+# To build one project:  cargo build --release -p pico-main
+
+[workspace]
+members = [
+    "pico-main",
+    # "pico-flight",   ← add future Picos here
+]
+resolver = "2"

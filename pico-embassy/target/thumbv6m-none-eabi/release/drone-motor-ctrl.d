@@ -1,0 +1,1 @@
+/Users/andy/Desktop/rX/pico-embassy/target/thumbv6m-none-eabi/release/drone-motor-ctrl: /Users/andy/Desktop/rX/pico-embassy/build.rs /Users/andy/Desktop/rX/pico-embassy/src/main.rs /Users/andy/Desktop/rX/pico-embassy/src/motor.rs
