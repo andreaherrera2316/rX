@@ -1,0 +1,13 @@
+{
+  "Andy": {
+    "role": "drone engineer",
+    "project": "rX — autonomous drone controller on Raspberry Pi Pico",
+    "languages": [
+      "es",
+      "en"
+    ],
+    "notes": "building rX from scratch, learning embedded Rust + Embassy"
+  },
+  "Esther": {},
+  "Andrea": {}
+}

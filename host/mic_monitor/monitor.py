@@ -4,16 +4,21 @@
 # Pipeline:
 #   [Pico mic] → serial reader → user waveform
 #                                     ↓ (on [t])
-#                              Whisper STT → text
+#                              Whisper STT → text + language
+#                                               ↓
+#                              VoiceID → speaker name
+#                                               ↓
+#                        KnowledgeBase → context for agent
 #                                               ↓
 #                                       Ollama LLM → response
 #                                                        ↓
-#                                                MacSpeaker TTS → agent waveform
+#                                       MacSpeaker TTS (lang-matched voice)
 #
 # Controls:
 #   r       start recording
 #   s       stop + save
-#   t       transcribe → send to agent → speak response
+#   t       transcribe → identify → ask mX → speak response
+#   e       enroll selected recording as a known voice (type name then Enter)
 #   j / k   navigate recording list (↑ ↓ also work)
 #   c       clear conversation history
 #   q       quit
@@ -24,6 +29,8 @@ import serial, serial.tools.list_ports
 from transcriber import get_transcriber
 from agent       import get_agent
 from speaker     import get_speaker
+from voice_id    import VoiceID
+from knowledge   import KnowledgeBase
 
 # ── Constants ───────────────────────────────────────────
 SAMPLE_RATE  = 8_000
@@ -74,6 +81,7 @@ class MicMonitor:
         # Recordings list [{name, path, duration, text}]
         self.recordings: list[dict] = []
         self.selected   = 0
+        self._load_existing_recordings()
 
         # Pipeline state
         self.transcribing   = False
@@ -88,6 +96,44 @@ class MicMonitor:
         # Backends (lazy — assigned in connect())
         self._agent   = None
         self._speaker = None
+        self._voice_id = VoiceID()
+        self._kb       = KnowledgeBase()
+
+        # Current identified speaker
+        self.speaker_name: str | None = None
+        self.speaker_conf: float      = 0.0
+
+        # Enrollment mode state
+        self._enrolling     = False
+        self._enroll_name   = ""
+
+    # ── Pre-load existing WAV files ──────────────────────
+    def _load_existing_recordings(self):
+        """Scan the monitor directory for previously saved rec_*.wav files."""
+        rec_dir = os.path.dirname(os.path.abspath(__file__))
+        paths   = sorted(glob.glob(os.path.join(rec_dir, "rec_*.wav")))
+        for path in paths:
+            txt_path = path.replace(".wav", ".txt")
+            text = None
+            if os.path.exists(txt_path):
+                try:
+                    with open(txt_path) as f:
+                        text = f.read().strip() or None
+                except Exception:
+                    pass
+            try:
+                with wave.open(path, "rb") as wf:
+                    duration = wf.getnframes() / wf.getframerate()
+            except Exception:
+                duration = 0.0
+            self.recordings.append({
+                "name":     os.path.basename(path),
+                "path":     path,
+                "duration": duration,
+                "text":     text,
+            })
+        if self.recordings:
+            self.selected = len(self.recordings) - 1
 
     # ── Connect ─────────────────────────────────────────
     def connect(self) -> bool:
@@ -188,8 +234,18 @@ class MicMonitor:
         with open(txt_path, "w") as f:
             f.write(text + "\n")
 
+        # Stage 1b: Voice identification
+        name, conf = self._voice_id.identify(entry["path"])
+        self.speaker_name = name
+        self.speaker_conf = conf
+        display_name = name if name else "unknown"
+
         self._pending_text = text
-        self.conversation.append({"role": "you", "text": text})
+        self.conversation.append({"role": display_name, "text": text})
+
+        # Stage 1c: Inject knowledge base context into agent
+        self._kb.reload()
+        self._agent.set_context(self._kb.context_for(name))
 
         # Stage 2: LLM
         self.transcribing   = False
@@ -266,6 +322,74 @@ class MicMonitor:
                 except curses.error:
                     pass
 
+    # ── Draw: enrollment overlay ────────────────────────
+    def _draw_enroll_overlay(self, stdscr, h: int, w: int):
+        """Centered modal box for voice enrollment input."""
+        box_w = min(60, w - 4)
+        box_h = 7
+        bx    = max(0, (w - box_w) // 2)
+        by    = max(0, (h - box_h) // 2)
+
+        # Shadow / background fill
+        for r in range(by, by + box_h):
+            try:
+                stdscr.addstr(r, bx, " " * box_w,
+                              curses.color_pair(C_SEL))
+            except curses.error:
+                pass
+
+        # Box border
+        top_border = "╔" + "═" * (box_w - 2) + "╗"
+        bot_border = "╚" + "═" * (box_w - 2) + "╝"
+        mid_border = "║" + " " * (box_w - 2) + "║"
+        sep_border = "╠" + "═" * (box_w - 2) + "╣"
+        try:
+            stdscr.addstr(by,     bx, top_border[:w-bx-1], curses.color_pair(C_LABEL) | curses.A_BOLD)
+            stdscr.addstr(by + 6, bx, bot_border[:w-bx-1], curses.color_pair(C_LABEL) | curses.A_BOLD)
+            for r in range(by + 1, by + 6):
+                stdscr.addstr(r, bx, mid_border[:w-bx-1], curses.color_pair(C_LABEL) | curses.A_BOLD)
+            stdscr.addstr(by + 4, bx, sep_border[:w-bx-1], curses.color_pair(C_LABEL) | curses.A_BOLD)
+        except curses.error:
+            pass
+
+        # Title
+        title = "  Enroll Voice  "
+        try:
+            stdscr.addstr(by + 1, bx + (box_w - len(title)) // 2, title,
+                          curses.color_pair(C_LABEL) | curses.A_BOLD | curses.A_REVERSE)
+        except curses.error:
+            pass
+
+        # Which recording is being enrolled
+        if self.recordings:
+            rec = self.recordings[self.selected]
+            hint = f"  Recording: {rec['name']}  ({rec['duration']:.1f}s)"
+            try:
+                stdscr.addstr(by + 2, bx + 2, hint[:box_w - 4],
+                              curses.color_pair(C_DIM))
+            except curses.error:
+                pass
+
+        # Name input field
+        field_w = box_w - 14
+        cursor  = "█" if int(time.time() * 2) % 2 == 0 else " "
+        field   = (self._enroll_name + cursor)[:field_w].ljust(field_w)
+        try:
+            stdscr.addstr(by + 3, bx + 2, " Name: ",
+                          curses.color_pair(C_CYAN) | curses.A_BOLD)
+            stdscr.addstr(by + 3, bx + 9, field[:box_w - 11],
+                          curses.color_pair(C_LOW) | curses.A_BOLD)
+        except curses.error:
+            pass
+
+        # Instructions
+        hint2 = "  Enter → save      Esc → cancel"
+        try:
+            stdscr.addstr(by + 5, bx + 2, hint2[:box_w - 4],
+                          curses.color_pair(C_DIM))
+        except curses.error:
+            pass
+
     # ── Draw: volume bar ─────────────────────────────────
     def _draw_vol_bar(self, stdscr, row: int, width: int,
                       vol: float, label: str, is_active: bool, color: int):
@@ -299,8 +423,10 @@ class MicMonitor:
         for msg in self.conversation:
             who  = msg["role"]
             text = msg["text"]
-            prefix = " You › " if who == "you" else "  mX › "
-            col    = C_DIM   if who == "you" else C_BUBBLE
+            is_agent = (who == "mX")
+            label  = "mX" if is_agent else who
+            prefix = f"  {label} › "
+            col    = C_BUBBLE if is_agent else C_YOU
             # word-wrap
             avail = width - len(prefix) - 1
             words, line = text.split(), []
@@ -389,11 +515,13 @@ class MicMonitor:
 
             # ── User vol bar ──────────────────────────────
             rec_active = self.recording
+            who = self.speaker_name or "?"
+            conf_tag = f" ({int(self.speaker_conf*100)}%)" if self.speaker_name else ""
             if self.recording:
                 dur = len(self.recorded) / SAMPLE_RATE
-                label = f" YOU  {dur:.1f}s ● "
+                label = f" {who}{conf_tag}  {dur:.1f}s ● "
             else:
-                label = " YOU  "
+                label = f" {who}{conf_tag}  "
             self._draw_vol_bar(stdscr, ROW_UVOL, w,
                                self.user_vol_pct, label, rec_active, C_YOU)
 
@@ -432,7 +560,7 @@ class MicMonitor:
             self._draw_conversation(stdscr, ROW_CONVO, convo_rows, w)
 
             # ── Status bar ────────────────────────────────
-            ctrl  = " [r] rec  [s] save  [t] ask mX  [c] clear  [j/k] select  [q] quit"
+            ctrl  = " [r] rec  [s] save  [t] ask mX  [e] enroll  [c] clear  [j/k] select  [q] quit"
             badge = f"  {self.status} "
             try:
                 stdscr.addstr(ROW_STATUS, 0, ctrl[:w-1], curses.color_pair(C_DIM))
@@ -440,31 +568,68 @@ class MicMonitor:
                               curses.color_pair(C_CYAN))
             except curses.error: pass
 
+            # ── Enrollment overlay (drawn last so it's on top) ──
+            if self._enrolling:
+                self._draw_enroll_overlay(stdscr, h, w)
+
             stdscr.refresh()
             if self.transcribing or self.agent_thinking:
                 self.spinner_frame += 1
 
             # ── Keys ──────────────────────────────────────
             key = stdscr.getch()
-            if key in (ord("q"), 3):
-                self.running = False
-            elif key == ord("r"):
-                if not self.recording:
-                    with self._lock: self.recorded.clear()
-                    self.recording = True
-                    self.status    = "Recording..."
-            elif key == ord("s"):
-                if self.recording:
-                    self.recording = False
-                    self.status    = self.save_wav()
-            elif key == ord("t"):
-                self.start_pipeline()
-            elif key == ord("c"):
-                self.clear_conversation()
-            elif key in (ord("k"), curses.KEY_UP):
-                self.selected = max(0, self.selected - 1)
-            elif key in (ord("j"), curses.KEY_DOWN):
-                self.selected = min(len(self.recordings) - 1, self.selected + 1)
+
+            # Enrollment input mode intercepts all keys
+            if self._enrolling:
+                if key in (10, 13):   # Enter — save enrollment
+                    name = self._enroll_name.strip()
+                    if name and self.recordings:
+                        entry = self.recordings[self.selected]
+                        ok = self._voice_id.enroll(name, entry["path"])
+                        if ok:
+                            if not self._kb.get_person(name):
+                                self._kb.set_person(name)   # create empty profile
+                            self.status = f"Enrolled {name}"
+                        else:
+                            err = self._voice_id.last_error
+                            self.status = ("Enrollment failed: " + err[:50]) if err else "Enrollment failed"
+                    self._enrolling   = False
+                    self._enroll_name = ""
+                elif key == 27:       # Esc — cancel
+                    self._enrolling   = False
+                    self._enroll_name = ""
+                    self.status = "Enrollment cancelled"
+                elif key in (curses.KEY_BACKSPACE, 127):
+                    self._enroll_name = self._enroll_name[:-1]
+                elif 32 <= key <= 126:
+                    self._enroll_name += chr(key)
+            else:
+                if key in (ord("q"), 3):
+                    self.running = False
+                elif key == ord("r"):
+                    if not self.recording:
+                        with self._lock: self.recorded.clear()
+                        self.recording = True
+                        self.status    = "Recording..."
+                elif key == ord("s"):
+                    if self.recording:
+                        self.recording = False
+                        self.status    = self.save_wav()
+                elif key == ord("t"):
+                    self.start_pipeline()
+                elif key == ord("e"):
+                    if self.recordings:
+                        self._enrolling   = True
+                        self._enroll_name = ""
+                        self.status       = "Enrolling..."
+                    else:
+                        self.status = "Record something first"
+                elif key == ord("c"):
+                    self.clear_conversation()
+                elif key in (ord("k"), curses.KEY_UP):
+                    self.selected = max(0, self.selected - 1)
+                elif key in (ord("j"), curses.KEY_DOWN):
+                    self.selected = min(len(self.recordings) - 1, self.selected + 1)
 
             time.sleep(1 / FPS)
 

@@ -1,0 +1,5 @@
+{
+  "drone": "rX drone — Raspberry Pi Pico RP2040, 4x T-Motor FT150 brushless motors, Mystery ESCs, GY-MAX4466 microphone on GP26",
+  "firmware": "Rust + Embassy async framework, USB serial CLI, PWM motor control, 8kHz ADC mic streaming",
+  "host": "macOS, Python monitor with Whisper STT, Ollama llama3.2 LLM, macOS say TTS"
+}

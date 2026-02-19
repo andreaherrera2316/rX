@@ -58,6 +58,13 @@ class OllamaAgent(Agent):
             {"role": "system", "content": SYSTEM_PROMPT}
         ]
 
+    def set_context(self, context: str):
+        """Inject knowledge base context into the system prompt."""
+        self._history[0] = {
+            "role": "system",
+            "content": SYSTEM_PROMPT + "\n\n" + context
+        }
+
     def chat(self, message: str) -> str:
         self._history.append({"role": "user", "content": message})
         payload = json.dumps({
