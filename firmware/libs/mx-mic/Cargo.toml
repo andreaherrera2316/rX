@@ -1,0 +1,12 @@
+[package]
+name    = "mx-mic"
+version = "0.1.0"
+edition = "2021"
+
+# Reusable across all RP2040 devices that have an ADC microphone.
+# Provides: is_invoke(), read_sample(), to_8bit(), constants.
+
+[dependencies]
+embassy-rp   = { version = "0.9", features = ["defmt", "time-driver", "rp2040", "critical-section-impl"] }
+embassy-time = { version = "0.5", features = ["defmt"] }
+defmt        = "1.0"

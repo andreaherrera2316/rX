@@ -1,0 +1,30 @@
+[package]
+name    = "drone-pico"
+version = "0.1.0"
+edition = "2021"
+
+# Components used by this device:
+#   mx-mic   → ADC sampling + wake-word detection
+#   mx-motor → ESC PWM control
+
+[dependencies]
+mx-mic   = { path = "../../libs/mx-mic"   }
+mx-motor = { path = "../../libs/mx-motor" }
+
+embassy-executor = { version = "0.9", features = ["arch-cortex-m", "executor-thread", "defmt"] }
+embassy-rp       = { version = "0.9", features = ["defmt", "time-driver", "rp2040", "critical-section-impl"] }
+embassy-time     = { version = "0.5", features = ["defmt", "defmt-timestamp-uptime"] }
+embassy-usb      = { version = "0.5", features = ["defmt"] }
+defmt            = "1.0"
+defmt-rtt        = "1.1"
+panic-probe      = { version = "1.0", features = ["print-defmt"] }
+cortex-m         = "0.7"
+cortex-m-rt      = "0.7"
+static_cell      = "2"
+portable-atomic  = { version = "1", features = ["critical-section"] }
+heapless         = "0.8"
+
+[profile.release]
+debug     = 2
+lto       = true
+opt-level = "s"

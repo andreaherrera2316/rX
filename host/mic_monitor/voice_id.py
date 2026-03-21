@@ -160,6 +160,77 @@ class VoiceID:
             return best_name, round(best_score, 3)
         return None, round(best_score, 3)
 
+    def identify_all(self, wav_path: str) -> list[tuple[str | None, float]]:
+        """
+        Detect ALL speakers present in a clip using sliding 2.5s windows.
+        Returns a list of (name, confidence) for every enrolled speaker
+        whose best-window score exceeds CONFIDENCE_THRESHOLD, sorted by
+        confidence descending.  Falls back to identify() on any error.
+        """
+        if not self._profiles:
+            return []
+        import warnings, wave as _wave
+        try:
+            with _wave.open(wav_path, "rb") as wf:
+                sr  = wf.getframerate()
+                sw  = wf.getsampwidth()
+                raw = wf.readframes(wf.getnframes())
+
+            dtype = np.int16 if sw == 2 else np.int32
+            audio = np.frombuffer(raw, dtype=dtype).astype(np.float32)
+            audio /= float(np.iinfo(dtype).max)
+
+            TARGET_SR = 16_000
+            if sr != TARGET_SR:
+                n_new = int(len(audio) * TARGET_SR / sr)
+                audio = np.interp(
+                    np.linspace(0.0, 1.0, n_new),
+                    np.linspace(0.0, 1.0, len(audio)),
+                    audio,
+                )
+
+            from resemblyzer import preprocess_wav
+            enc = self._get_encoder()
+
+            win_samples  = int(2.5 * TARGET_SR)
+            step_samples = int(1.5 * TARGET_SR)
+            best: dict[str, float] = {}   # name → best cosine score
+
+            pos = 0
+            while pos < len(audio):
+                seg = audio[pos : pos + win_samples]
+                pos += step_samples
+                if len(seg) < int(0.5 * TARGET_SR):
+                    break
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    try:
+                        proc = preprocess_wav(seg, source_sr=TARGET_SR)
+                        emb  = enc.embed_utterance(proc)
+                    except Exception:
+                        continue
+                for name, profile in self._profiles.items():
+                    score = float(
+                        np.dot(emb, profile)
+                        / (np.linalg.norm(emb) * np.linalg.norm(profile) + 1e-9)
+                    )
+                    if score > best.get(name, 0.0):
+                        best[name] = score
+
+            result = [
+                (n, round(s, 3))
+                for n, s in best.items()
+                if s >= CONFIDENCE_THRESHOLD
+            ]
+            result.sort(key=lambda x: -x[1])
+            return result
+
+        except Exception as e:
+            self.last_error = str(e)
+            # graceful fallback to single-speaker
+            name, conf = self.identify(wav_path)
+            return [(name, conf)] if name else []
+
     def is_available(self) -> bool:
         try:
             import resemblyzer  # noqa: F401

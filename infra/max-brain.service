@@ -1,0 +1,21 @@
+# User service: ~/.config/systemd/user/max-brain.service
+# Install: systemctl --user enable --now max-brain
+# Logs:    journalctl --user-unit=max-brain -f
+#
+# Must run as user service (not system) so PipeWire BT audio works.
+
+[Unit]
+Description=Max Brain — distributed AI agent (Pi 4)
+After=pipewire.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/max/brain
+ExecStart=/opt/max/venv/bin/python main.py
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+Environment=GEMINI_API_KEY=AIzaSyAUzXiu8Rb7hLNqseh9HqETHyM0HinZITE
+
+[Install]
+WantedBy=default.target

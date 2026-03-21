@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3:*)",
+      "Bash(diskutil rename:*)",
+      "Bash(ping:*)",
+      "Read(//Volumes/**)",
+      "Bash(ssh:*)",
+      "Bash(./infra/deploy.sh:*)",
+      "Bash(python -m pytest tests/ -x -q)",
+      "Bash(pip3 list:*)",
+      "Bash(/Users/andy/Desktop/rX/.venv/bin/python -m pytest:*)",
+      "Bash(/Users/andy/Desktop/rX/.venv/bin/pip install:*)",
+      "Bash(.venv/bin/python -m pytest:*)"
+    ],
+    "additionalDirectories": [
+      "/Users/andy/Desktop/rX/brain",
+      "/Volumes/bootfs",
+      "/Users/andy/Desktop/rX/web/src/{infrastructure,hooks,app"
+    ]
+  }
+}

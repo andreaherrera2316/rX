@@ -1,4 +1,0 @@
-cargo:rustc-link-search=/Users/andy/Desktop/rX/pico-embassy/target/thumbv6m-none-eabi/release/build/defmt-478a7287e0abe872/out
-cargo:rustc-cfg=no_cas
-cargo:rustc-check-cfg=cfg(c_variadic)
-cargo:rustc-check-cfg=cfg(no_cas)

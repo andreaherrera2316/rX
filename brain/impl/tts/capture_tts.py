@@ -39,32 +39,26 @@ class CaptureTTS(ITTS):
         self._interrupted = False
         self._speaking = True
 
+        import tempfile
+        tmp = None
         try:
             model = self._get_model_path(lang)
             piper_bin = self._get_piper_bin()
 
+            # Generate raw PCM from piper
             piper = subprocess.Popen(
                 [piper_bin, "--model", model, "--output_raw"],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL)
 
-            # Local playback via aplay (if available)
-            has_aplay = shutil.which("aplay") is not None
-            aplay = None
-            if has_aplay:
-                aplay = subprocess.Popen(
-                    ["aplay", "-r", "22050", "-f", "S16_LE", "-c", "1", "-q"],
-                    stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
-
             with self._lock:
                 self._piper = piper
-                self._aplay = aplay
 
-            # Feed text to piper
             piper.stdin.write(text.encode())
             piper.stdin.close()
 
-            # Read PCM chunks from piper, fork to aplay + callback
+            # Collect raw PCM, send chunks to WebSocket callback
+            pcm_chunks = []
             CHUNK = 4096
             while True:
                 data = piper.stdout.read(CHUNK)
@@ -72,27 +66,37 @@ class CaptureTTS(ITTS):
                     break
                 if self._interrupted:
                     break
-                # Local speaker
-                if aplay and aplay.poll() is None:
-                    try:
-                        aplay.stdin.write(data)
-                    except BrokenPipeError:
-                        pass
-                # Remote clients
+                pcm_chunks.append(data)
                 if self._on_audio:
                     try:
                         self._on_audio(data)
                     except Exception:
                         pass
-
-            # Cleanup
-            if aplay:
-                try:
-                    aplay.stdin.close()
-                    aplay.wait()
-                except Exception:
-                    pass
             piper.wait()
+
+            if self._interrupted or not pcm_chunks:
+                return
+
+            # Write WAV file for pw-play (BT speaker needs PipeWire)
+            import struct
+            pcm_data = b"".join(pcm_chunks)
+            fd, tmp = tempfile.mkstemp(suffix=".wav")
+            with os.fdopen(fd, "wb") as f:
+                # WAV header: 22050 Hz, 16-bit, mono
+                f.write(b"RIFF")
+                f.write(struct.pack("<I", 36 + len(pcm_data)))
+                f.write(b"WAVEfmt ")
+                f.write(struct.pack("<IHHIIHH", 16, 1, 1, 22050, 44100, 2, 16))
+                f.write(b"data")
+                f.write(struct.pack("<I", len(pcm_data)))
+                f.write(pcm_data)
+
+            play = subprocess.Popen(
+                ["pw-play", tmp],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            with self._lock:
+                self._aplay = play
+            play.wait()
 
         except Exception as e:
             print(f"[tts/capture] error: {e}")
@@ -102,6 +106,11 @@ class CaptureTTS(ITTS):
             self._speaking = False
             with self._lock:
                 self._piper = self._aplay = None
+            if tmp:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
 
     def interrupt(self) -> None:
         self._interrupted = True

@@ -30,25 +30,39 @@ class PiperTTS(ITTS):
         model = f"{self._models_dir}/{self.VOICES.get(lang, self.DEFAULT)}"
         self._interrupted = False
         self._speaking    = True
+        tmp = None
         try:
+            import tempfile
+            fd, tmp = tempfile.mkstemp(suffix=".wav")
+            os.close(fd)
             piper = subprocess.Popen(
-                [self._piper_bin(), "--model", model, "--output_raw"],
-                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                [self._piper_bin(), "--model", model, "--output_file", tmp],
+                stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL)
-            aplay = subprocess.Popen(
-                ["aplay", "-r", "22050", "-f", "S16_LE", "-c", "1", "-q"],
-                stdin=piper.stdout, stderr=subprocess.DEVNULL)
             with self._lock:
-                self._piper, self._aplay = piper, aplay
+                self._piper = piper
             piper.stdin.write(text.encode())
             piper.stdin.close()
-            aplay.wait()
+            piper.wait()
+            if self._interrupted:
+                return
+            play = subprocess.Popen(
+                ["pw-play", tmp],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            with self._lock:
+                self._aplay = play
+            play.wait()
         except Exception as e:
             print(f"[tts/piper] error: {e}")
         finally:
             self._speaking = False
             with self._lock:
                 self._piper = self._aplay = None
+            if tmp:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
 
     def interrupt(self) -> None:
         self._interrupted = True

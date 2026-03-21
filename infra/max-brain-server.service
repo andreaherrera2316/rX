@@ -1,0 +1,19 @@
+[Unit]
+Description=Max Brain — distributed AI agent (VPS server)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/max/brain
+ExecStart=/opt/max/venv/bin/python main.py
+Restart=always
+RestartSec=5
+StartLimitIntervalSec=60
+StartLimitBurst=5
+Environment=PYTHONUNBUFFERED=1
+Environment=GEMINI_API_KEY=AIzaSyAUzXiu8Rb7hLNqseh9HqETHyM0HinZITE
+
+[Install]
+WantedBy=multi-user.target

@@ -1,4 +1,0 @@
-cargo:rustc-link-search=/Users/andy/Desktop/rX/pico-embassy/target/thumbv6m-none-eabi/release/build/embassy-rp-82677bfa1f62bd29/out
-cargo:rerun-if-changed=build.rs
-cargo:rerun-if-changed=link-rp.x.in
-cargo::rustc-check-cfg=cfg(has_fpu)

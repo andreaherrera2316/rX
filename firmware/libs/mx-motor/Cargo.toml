@@ -1,0 +1,12 @@
+[package]
+name    = "mx-motor"
+version = "0.1.0"
+edition = "2021"
+
+# Brushless motor control via ESC PWM.
+# Reusable on any RP2040 device with a motor.
+
+[dependencies]
+embassy-rp = { version = "0.9", features = ["defmt", "time-driver", "rp2040", "critical-section-impl"] }
+defmt      = "1.0"
+fixed      = "1.28"

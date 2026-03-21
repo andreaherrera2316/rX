@@ -1,0 +1,14 @@
+[package]
+name    = "mx-wifi"
+version = "0.1.0"
+edition = "2021"
+
+# ESP-01 WiFi module driver.
+# Works with ANY async UART — not tied to RP2040 or any specific chip.
+# Uses embedded-io-async traits so it's hardware-agnostic.
+
+[dependencies]
+embedded-io-async = "0.6"
+embassy-time      = { version = "0.5", features = ["defmt"] }
+heapless          = "0.8"
+defmt             = "1.0"
