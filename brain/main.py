@@ -93,7 +93,6 @@ async def main() -> None:
     from impl.events.mqtt_bus      import MQTTEventBus
     from impl.events.print_bus     import PrintEventBus
     from impl.events.ws_bus        import WebSocketEventBus
-    from impl.events.oled_bus      import OLEDEventBus
     from impl.events.composite_bus import CompositeEventBus
 
     mqtt_cfg = config.get("mqtt", {})
@@ -107,6 +106,7 @@ async def main() -> None:
     oled_cfg = config.get("oled", {})
     buses = [mqtt_bus, PrintEventBus(), ws_event_bus]
     if oled_cfg.get("enabled", False):
+        from impl.events.oled_bus import OLEDEventBus  # lazy: requires luma.oled
         oled_bus = OLEDEventBus(
             i2c_port=int(oled_cfg.get("i2c_port", 1)),
             i2c_address=int(oled_cfg.get("i2c_address", "0x3C"), 0),
