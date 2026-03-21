@@ -4,7 +4,7 @@
 # Drop-in replacement for OllamaLLM — same interface, same system prompt.
 #
 # Config (config.json):
-#   "llm": { "provider": "gemini", "model": "gemini-1.5-pro", "api_key": "..." }
+#   "llm": { "provider": "gemini", "model": "gemini-2.5-pro", "api_key": "..." }
 #   or set GEMINI_API_KEY env var.
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ class GeminiLLM(ILLM):
 
     def __init__(
         self,
-        model:   str = "gemini-1.5-pro",
+        model:   str = "gemini-2.5-pro",
         api_key: str = "",
     ):
         self._model_name = model
@@ -108,7 +108,7 @@ class GeminiLLM(ILLM):
 
 
 def get_gemini_llm(
-    model:   str = "gemini-1.5-pro",
+    model:   str = "gemini-2.5-pro",
     api_key: str = "",
 ) -> ILLM:
     llm = GeminiLLM(model=model, api_key=api_key)
