@@ -23,6 +23,8 @@ class MQTTEventBus(IEventBus):
         self._client = None
 
     def start(self) -> None:
+        if self._client is not None:
+            return  # already connected
         try:
             import paho.mqtt.client as mqtt  # type: ignore
             self._client = mqtt.Client()
