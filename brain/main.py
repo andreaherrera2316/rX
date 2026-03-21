@@ -96,8 +96,9 @@ async def main() -> None:
     from impl.events.composite_bus import CompositeEventBus
 
     mqtt_cfg = config.get("mqtt", {})
+    mqtt_host = os.getenv("MQTT_HOST") or mqtt_cfg.get("host", "localhost")
     mqtt_bus = MQTTEventBus(
-        host=mqtt_cfg.get("host", "localhost"),
+        host=mqtt_host,
         port=int(mqtt_cfg.get("port", 1883)),
     )
 

@@ -68,9 +68,11 @@ jobs:
               --name max-brain \
               --restart on-failure:3 \
               --network max-net \
+              --add-host=host.docker.internal:host-gateway \
               -p 8080:8080 \
               -p 5001:5001 \
               -v max-brain-data:/opt/max/brain/memory \
               -e "GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}" \
+              -e "MQTT_HOST=host.docker.internal" \
               ${REGISTRY}/${IMAGE_NAME}:latest
             docker image prune -f
