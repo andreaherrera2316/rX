@@ -172,6 +172,8 @@ async def main() -> None:
         except Exception as e:
             print(f"[mqtt] speak error: {e}")
 
+    # Start MQTT early so we can subscribe before brain.run()
+    mqtt_bus.start()
     if mqtt_bus._client:
         mqtt_bus._client.subscribe("max/speak")
         mqtt_bus._client.message_callback_add("max/speak", _on_mqtt_speak)
