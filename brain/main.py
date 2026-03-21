@@ -156,8 +156,26 @@ async def main() -> None:
         speaker_id  = speaker_id,
         events      = events,
         brain_state = brain_state,
+        mqtt_client = mqtt_bus._client,   # relay speak commands via MQTT
     )
     ws_source.set_api_setup(workshop.setup)
+
+    # ── MQTT speak listener — VPS relays "speak" commands to Pi speaker ─────
+    def _on_mqtt_speak(client, userdata, msg):
+        try:
+            data = json.loads(msg.payload)
+            text = data.get("text", "").strip()
+            lang = data.get("lang", "en")
+            if text:
+                print(f"[mqtt] speak: {text[:60]}...")
+                tts.speak(text, lang)
+        except Exception as e:
+            print(f"[mqtt] speak error: {e}")
+
+    if mqtt_bus._client:
+        mqtt_bus._client.subscribe("max/speak")
+        mqtt_bus._client.message_callback_add("max/speak", _on_mqtt_speak)
+        print("[mqtt] subscribed to max/speak (VPS relay)")
 
     print("[main] Max brain starting")
     print(f"[main] TCP ears on {audio_cfg['host']}:{audio_cfg['port']}")

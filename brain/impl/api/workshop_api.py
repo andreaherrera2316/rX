@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import asyncio
+import json as _json
 import os
 import tempfile
 import time
@@ -61,6 +62,7 @@ class WorkshopAPI:
         speaker_id: "MFCCSpeakerID",
         events:     "IEventBus",
         brain_state: dict,    # mutable dict {"state": "LISTENING"} updated by brain
+        mqtt_client=None,     # paho MQTT client for relaying speak to Pi
     ):
         self._llm         = llm
         self._tts         = tts
@@ -68,6 +70,16 @@ class WorkshopAPI:
         self._spk         = speaker_id
         self._events      = events
         self._state       = brain_state
+        self._mqtt        = mqtt_client
+
+    def _relay_speak(self, text: str, lang: str) -> None:
+        """Publish speak command via MQTT so the Pi plays it on the BT speaker."""
+        if self._mqtt:
+            try:
+                self._mqtt.publish("max/speak",
+                    _json.dumps({"text": text, "lang": lang}), qos=0)
+            except Exception as e:
+                print(f"[api] mqtt relay error: {e}")
 
     def setup(self, app: web.Application) -> None:
         app.router.add_get ("/api/health",   self._health)
@@ -109,8 +121,9 @@ class WorkshopAPI:
             None, lambda: "".join(self._llm.chat_stream(text))
         )
 
-        # Speak in background — don't hold up the HTTP response
+        # Speak locally + relay to Pi via MQTT
         loop.run_in_executor(None, self._tts.speak, reply, lang)
+        self._relay_speak(reply, lang)
 
         return web.json_response({"reply": reply, "speaker": None})
 
@@ -132,6 +145,7 @@ class WorkshopAPI:
 
         loop = asyncio.get_running_loop()
         loop.run_in_executor(None, self._tts.speak, text, lang)
+        self._relay_speak(text, lang)
 
         return web.json_response({"status": "speaking", "text": text})
 
@@ -253,6 +267,7 @@ class WorkshopAPI:
 
         # Speak the reply through Pi speaker (async, don't wait)
         loop.run_in_executor(None, self._tts.speak, reply, lang)
+        self._relay_speak(reply, lang)
 
         return web.json_response({
             "transcription": text,
