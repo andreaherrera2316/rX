@@ -1,0 +1,74 @@
+{
+    "_comment": "Max Brain configuration — Pi 4. Edit this file, never hardcode values in source.",
+
+    "audio_server": {
+        "host": "0.0.0.0",
+        "port": 5001
+    },
+
+    "mqtt": {
+        "host": "localhost",
+        "port": 1883
+    },
+
+    "llm": {
+        "provider": "gemini",
+        "model":    "gemini-2.0-flash",
+        "api_key":  "",
+        "_note":    "provider: gemini | ollama. For ollama add 'host'. api_key or set GEMINI_API_KEY env var."
+    },
+
+    "whisper": {
+        "model": "tiny",
+        "_note": "Options: tiny, base, small, medium. large-v3-turbo if RAM allows (~6GB)."
+    },
+
+    "tts": {
+        "engine": "piper",
+        "model": "en_US-lessac-medium",
+        "_note": "Falls back to espeak if piper not installed."
+    },
+
+    "vad": {
+        "speech_vol_pct":  8.0,
+        "onset_count":     3,
+        "silence_count":   25,
+        "min_duration_s":  0.8,
+        "max_duration_s":  25.0,
+        "lookback_s":      0.4
+    },
+
+    "speaker_id": {
+        "threshold":    0.75,
+        "profiles_dir": "memory/voices"
+    },
+
+    "memory": {
+        "db_path":         "memory/max.db",
+        "recordings_dir":  "memory/recordings"
+    },
+
+    "interrupt_vol_pct": 18.0,
+
+    "proactive": {
+        "known_chance":   0.30,
+        "unknown_chance": 0.50
+    },
+
+    "speaker_cache_timeout_s": 8.0,
+
+    "websocket": {
+        "host": "0.0.0.0",
+        "port": 8080,
+        "static_dir": "web/out"
+    },
+
+    "oled": {
+        "enabled": false,
+        "i2c_port": 1,
+        "i2c_address": "0x3C",
+        "width": 128,
+        "height": 64,
+        "_note": "Set enabled=true when SSD1306 OLED is wired to GPIO I2C."
+    }
+}

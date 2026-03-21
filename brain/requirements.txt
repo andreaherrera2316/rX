@@ -1,0 +1,29 @@
+# Max Brain — Python dependencies
+# Install: pip install -r requirements.txt
+#
+# Pi 4 (arm64): torch-free. Whisper via whisper.cpp binary. Speaker ID stubbed.
+# Mac (dev):    same file.
+
+# ── Audio processing ──────────────────────────────────────────────────────────
+numpy                        # audio buffer math
+scipy                        # signal processing (VAD, resampling)
+soundfile                    # read/write WAV files
+
+# ── Audio I/O ─────────────────────────────────────────────────────────────────
+sounddevice                  # Mac mic input (MacMicSource)
+pyserial                     # Serial audio source (drone-pico USB)
+
+# ── Networking ────────────────────────────────────────────────────────────────
+paho-mqtt>=2.0               # MQTT event bus
+aiohttp>=3.9                 # WebSocket server + static file serving (phone app)
+
+# ── LLM providers ─────────────────────────────────────────────────────────────
+google-generativeai>=0.8     # Gemini API (provider=gemini in config.json)
+
+# ── Display ──────────────────────────────────────────────────────────────────
+luma.oled>=3.12              # SSD1306 OLED display (I2C, Pi GPIO)
+luma.core>=2.4               # display framework for luma.oled
+
+# ── Testing ───────────────────────────────────────────────────────────────────
+pytest>=8.0
+pytest-asyncio>=0.23

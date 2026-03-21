@@ -1,0 +1,76 @@
+name: Deploy Brain
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'brain/**'
+      - '.github/workflows/deploy-brain.yml'
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set image name lowercase
+        run: echo "IMAGE_NAME=$(echo '${{ github.repository }}/max-brain' | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=sha,prefix=
+            type=raw,value=latest
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./brain
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Deploy to VPS
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          envs: REGISTRY,IMAGE_NAME
+          script: |
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            docker pull ${REGISTRY}/${IMAGE_NAME}:latest
+            docker stop max-brain || true
+            docker rm max-brain || true
+
+            docker network create max-net 2>/dev/null || true
+
+            docker run -d \
+              --name max-brain \
+              --restart on-failure:3 \
+              --network max-net \
+              -p 8080:8080 \
+              -p 5001:5001 \
+              -v max-brain-data:/opt/max/brain/memory \
+              -e "GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}" \
+              ${REGISTRY}/${IMAGE_NAME}:latest
+            docker image prune -f

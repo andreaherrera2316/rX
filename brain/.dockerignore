@@ -1,0 +1,6 @@
+__pycache__
+*.pyc
+memory/max.db
+memory/voices/
+memory/recordings/
+.pytest_cache
