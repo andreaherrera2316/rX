@@ -74,10 +74,12 @@ class WorkshopAPI:
 
     def _relay_speak(self, text: str, lang: str) -> None:
         """Publish speak command via MQTT so the Pi plays it on the BT speaker."""
-        if self._mqtt:
+        # mqtt_client may be an MQTTEventBus (access ._client) or a paho Client
+        client = getattr(self._mqtt, '_client', self._mqtt)
+        if client:
             try:
-                self._mqtt.publish("max/speak",
-                    _json.dumps({"text": text, "lang": lang}), qos=0)
+                payload = _json.dumps({"text": text, "lang": lang})
+                client.publish("max/speak", payload, qos=0)
             except Exception as e:
                 print(f"[api] mqtt relay error: {e}")
 

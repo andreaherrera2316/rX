@@ -157,7 +157,7 @@ async def main() -> None:
         speaker_id  = speaker_id,
         events      = events,
         brain_state = brain_state,
-        mqtt_client = mqtt_bus._client,   # relay speak commands via MQTT
+        mqtt_client = mqtt_bus,   # relay speak commands via MQTT (lazy ._client access)
     )
     ws_source.set_api_setup(workshop.setup)
 
