@@ -78,7 +78,6 @@ async def main() -> None:
 
     if provider == "gemini":
         from impl.llm.gemini import get_gemini_llm
-        import os
         llm = get_gemini_llm(
             model   = llm_cfg.get("model",   "gemini-2.0-flash"),
             api_key = llm_cfg.get("api_key", os.getenv("GEMINI_API_KEY", "")),
