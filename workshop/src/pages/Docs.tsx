@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-const API_BASE = "http://168.231.113.54:8080";
+const API_BASE = typeof window !== "undefined" ? window.location.origin : "http://168.231.113.54:8080";
 
 export function Docs() {
   return (

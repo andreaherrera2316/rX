@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
 import { Header } from "./components/Header";
+import { ChatSection } from "./components/ChatSection";
 import { EnrollSection } from "./components/EnrollSection";
 import { ChallengeSection } from "./components/ChallengeSection";
 import { getProfiles, type Profile } from "./lib/api";
@@ -22,6 +23,7 @@ function Home() {
       <Header profiles={profiles} />
 
       <div className="max-w-md mx-auto px-4 space-y-6 pb-12">
+        <ChatSection />
         <EnrollSection onEnrolled={refresh} />
         <ChallengeSection />
 

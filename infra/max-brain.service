@@ -15,7 +15,7 @@ ExecStart=/opt/max/venv/bin/python main.py
 Restart=always
 RestartSec=5
 Environment=PYTHONUNBUFFERED=1
-Environment=GEMINI_API_KEY=AIzaSyAUzXiu8Rb7hLNqseh9HqETHyM0HinZITE
+Environment=GEMINI_API_KEY=set-on-pi-not-in-repo
 
 [Install]
 WantedBy=default.target

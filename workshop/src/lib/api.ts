@@ -47,6 +47,7 @@ export async function enrollVoice(
   fd.append("name", name);
   fd.append("audio", audio, "recording.wav");
   const res = await fetch(`${BASE}/api/enroll`, { method: "POST", body: fd });
+  if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
 
@@ -54,5 +55,21 @@ export async function challengeVoice(audio: Blob): Promise<VoiceResponse> {
   const fd = new FormData();
   fd.append("audio", audio, "recording.wav");
   const res = await fetch(`${BASE}/api/voice`, { method: "POST", body: fd });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export interface ChatResponse {
+  reply: string;
+  speaker: string | null;
+}
+
+export async function chat(message: string, lang = "es"): Promise<ChatResponse> {
+  const res = await fetch(`${BASE}/api/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message, lang }),
+  });
+  if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
