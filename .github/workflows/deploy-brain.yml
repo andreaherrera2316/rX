@@ -99,10 +99,18 @@ jobs:
               --restart on-failure:3 \
               --network max-net \
               --add-host=host.docker.internal:host-gateway \
-              -p 8080:8080 \
               -p 5001:5001 \
               -v max-brain-data:/opt/max/brain/memory \
               -e "GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}" \
               -e "MQTT_HOST=host.docker.internal" \
+              --label traefik.enable=true \
+              --label "traefik.http.routers.maxine.rule=Host(\`maxine.srv920982.hstgr.cloud\`)" \
+              --label traefik.http.routers.maxine.tls=true \
+              --label traefik.http.routers.maxine.entrypoints=web,websecure \
+              --label traefik.http.routers.maxine.tls.certresolver=mytlschallenge \
+              --label traefik.http.services.maxine.loadbalancer.server.port=8080 \
               ${REGISTRY}/${IMAGE_NAME}:latest
+
+            # Connect to Traefik network so reverse proxy can reach the container
+            docker network connect n8n_default max-brain || true
             docker image prune -f

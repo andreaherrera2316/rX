@@ -22,7 +22,7 @@ import requests
 
 # ── Config ────────────────────────────────────────────────────────────────────
 
-BASE = "http://168.231.113.54:8080"
+BASE = "https://maxine.srv920982.hstgr.cloud"
 if len(sys.argv) > 1 and "localhost" in sys.argv[1]:
     BASE = "http://localhost:8080"
 elif len(sys.argv) > 1 and not sys.argv[1].startswith("-"):
