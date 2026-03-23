@@ -70,5 +70,18 @@ class MQTTEventBus(IEventBus):
         except Exception as e:
             print(f"[mqtt] emit error: {e}")
 
+    def subscribe(self, topic: str, callback) -> None:
+        """Subscribe to an MQTT topic with a callback(client, userdata, msg)."""
+        if not self._client:
+            return
+        self._client.subscribe(topic)
+        self._client.message_callback_add(topic, callback)
+        print(f"[mqtt] subscribed to {topic}")
+
+    def publish(self, topic: str, payload: str) -> None:
+        """Publish a message to an MQTT topic."""
+        if self._client:
+            self._client.publish(topic, payload, qos=0, retain=False)
+
     def _pub(self, topic: str, payload: str) -> None:
         self._client.publish(topic, payload, qos=0, retain=False)

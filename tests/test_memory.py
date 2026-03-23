@@ -115,3 +115,73 @@ def test_context_for_no_speaker(mem):
     ctx = mem.context_for(None)
     assert "owner" in ctx
     assert "Andy"  in ctx
+
+
+# ── Roles & Permissions ────────────────────────────────────────────────────
+
+def test_default_role_is_guest(mem):
+    mem.enroll_speaker("Stranger")
+    assert mem.get_role("Stranger") == "guest"
+
+
+def test_set_and_get_role(mem):
+    mem.enroll_speaker("Andy")
+    mem.set_role("Andy", "owner")
+    assert mem.get_role("Andy") == "owner"
+
+
+def test_set_role_invalid_raises(mem):
+    mem.enroll_speaker("Andy")
+    with pytest.raises(ValueError):
+        mem.set_role("Andy", "admin")
+
+
+def test_get_role_unknown_returns_guest(mem):
+    assert mem.get_role("nobody") == "guest"
+
+
+def test_preferred_lang(mem):
+    mem.enroll_speaker("Andrea")
+    mem.set_preferred_lang("Andrea", "pt")
+    info = mem.get_speaker_info("Andrea")
+    assert info["preferred_lang"] == "pt"
+
+
+def test_speaker_info_full(mem):
+    mem.enroll_speaker("Andy")
+    mem.set_role("Andy", "owner")
+    mem.set_preferred_lang("Andy", "es")
+    mem.set_preference("Andy", "topic", "robotics")
+    info = mem.get_speaker_info("Andy")
+    assert info["name"] == "Andy"
+    assert info["role"] == "owner"
+    assert info["preferred_lang"] == "es"
+    assert info["preferences"]["topic"] == "robotics"
+
+
+def test_speaker_info_unknown_returns_none(mem):
+    assert mem.get_speaker_info("nobody") is None
+
+
+def test_context_includes_role(mem):
+    mem.enroll_speaker("Andy")
+    mem.set_role("Andy", "owner")
+    ctx = mem.context_for("Andy")
+    assert "owner" in ctx
+
+
+def test_context_lists_people_with_roles(mem):
+    mem.enroll_speaker("Andy")
+    mem.set_role("Andy", "owner")
+    mem.enroll_speaker("Andrea")
+    ctx = mem.context_for()
+    assert "Andy (owner)" in ctx
+    assert "Andrea (guest)" in ctx
+
+
+def test_forget_speaker_clears_role(mem):
+    mem.enroll_speaker("Andy")
+    mem.set_role("Andy", "owner")
+    mem.forget_speaker("Andy")
+    assert mem.get_role("Andy") == "guest"
+    assert mem.get_speaker_info("Andy") is None

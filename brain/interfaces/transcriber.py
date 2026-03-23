@@ -5,13 +5,9 @@ from abc import ABC, abstractmethod
 
 class ITranscriber(ABC):
     @abstractmethod
-    def transcribe(self, wav_path: str) -> str:
-        """Transcribe a WAV file. Returns recognized text."""
+    def transcribe(self, wav_path: str) -> tuple[str, str]:
+        """Transcribe a WAV file. Returns (text, lang_code)."""
         ...
 
     @abstractmethod
     def is_available(self) -> bool: ...
-
-    @property
-    def last_language(self) -> str:
-        return "en"

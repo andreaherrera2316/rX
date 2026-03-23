@@ -3,10 +3,16 @@
 -- Adding a column: ALTER TABLE ... ADD COLUMN ... (SQLite supports this)
 
 CREATE TABLE IF NOT EXISTS speakers (
-    id          INTEGER PRIMARY KEY,
-    name        TEXT    UNIQUE NOT NULL,
-    enrolled_at TEXT    NOT NULL    -- ISO 8601 UTC timestamp
+    id             INTEGER PRIMARY KEY,
+    name           TEXT    UNIQUE NOT NULL,
+    enrolled_at    TEXT    NOT NULL,       -- ISO 8601 UTC timestamp
+    role           TEXT    NOT NULL DEFAULT 'guest',   -- owner | trusted | guest
+    preferred_lang TEXT                   -- BCP 47 code: en, es, fr, etc.
 );
+
+-- Migrate existing databases: add columns if missing (safe to re-run)
+-- SQLite ALTER TABLE ADD COLUMN is a no-op if column already exists via IF NOT EXISTS workaround
+-- We use a pragma-based check instead: these will silently fail if columns exist.
 
 CREATE TABLE IF NOT EXISTS conversations (
     id          INTEGER PRIMARY KEY,

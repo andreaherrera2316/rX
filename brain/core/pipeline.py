@@ -27,24 +27,11 @@ from interfaces.tts         import ITTS
 from interfaces.memory      import IMemory
 from interfaces.transcriber import ITranscriber
 from interfaces.speaker_id  import ISpeakerID
+from interfaces.gate        import IGate, Identity
 from core.vad               import VAD
+from core.wake_word          import has_wake_word
 
 _SENT_RE = re.compile(r'(?<=[.!?])\s+')
-
-# ── Wake-word detection ───────────────────────────────────────────────────────
-_WAKE_PATTERNS = [
-    r"\bmaquina\b", r"\bmaquinas\b", r"\bmáquina\b",
-    r"\bmx\b", r"\bmax\b",
-    r"\bchamba\b", r"\bchambing\b", r"\bchambo\b",
-    r"\bla maquina\b", r"\bchambing machine\b",
-]
-_WAKE_RE = re.compile("|".join(_WAKE_PATTERNS), re.IGNORECASE)
-
-def has_wake_word(text: str) -> bool:
-    t = text.lower()
-    for a, b in [("á","a"),("é","e"),("í","i"),("ó","o"),("ú","u"),("ñ","n")]:
-        t = t.replace(a, b)
-    return bool(_WAKE_RE.search(t))
 
 # ── Audio conversion ──────────────────────────────────────────────────────────
 
@@ -81,6 +68,7 @@ class Pipeline:
         transcriber:  ITranscriber,
         speaker_id:   ISpeakerID,
         config:       dict,
+        gate:         IGate | None = None,
     ):
         self._llm         = llm
         self._tts         = tts
@@ -88,6 +76,7 @@ class Pipeline:
         self._events      = events
         self._transcriber = transcriber
         self._speaker_id  = speaker_id
+        self._gate        = gate
 
         cfg = config
         self._vad_cfg         = cfg.get("vad", {})
@@ -111,6 +100,10 @@ class Pipeline:
         """Process typed text input — bypasses VAD/STT, goes straight to LLM."""
         if not text.strip():
             return
+        if self._gate:
+            ident = Identity(name=None, role="anonymous", source="unknown", pid=pid)
+            if not self._gate.check("text.chat", ident).allowed:
+                return
         self._events.emit(Transcription(
             pid=pid, text=text, lang=lang, speaker=None, confidence=0.0))
         self._memory.log_message(role="unknown", text=text, lang=lang)
@@ -207,8 +200,8 @@ class Pipeline:
             for fut in as_completed([f_stt, f_vid]):
                 if fut is f_stt:
                     try:
-                        text = fut.result() or ""
-                        lang = self._transcriber.last_language
+                        text, lang = fut.result()
+                        text = text or ""
                     except Exception:
                         text, lang = "", "en"
                 else:
@@ -267,6 +260,13 @@ class Pipeline:
 
         if not should_respond:
             return
+
+        # Gate check — does this speaker have permission to trigger a response?
+        if self._gate:
+            ident = Identity(name=speaker_name, role="anonymous",
+                             source="voice", pid=pid)
+            if not self._gate.check("voice.respond", ident).allowed:
+                return
 
         self._respond(prompt, lang)
 

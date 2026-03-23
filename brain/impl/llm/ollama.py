@@ -1,8 +1,9 @@
 # impl/llm/ollama.py — Ollama LLM implementation
 from __future__ import annotations
-import json, re, urllib.request
+import json, urllib.request
 from typing import Iterator
 from interfaces.llm import ILLM
+from core.wake_word import has_wake_word          # noqa: F401
 
 SYSTEM_PROMPT = (
     "You are Max, also called mX, 'la máquina', 'la máquina de la chamba', "
@@ -27,17 +28,6 @@ SYSTEM_PROMPT = (
 
     "Keep responses spoken-length: 1-3 sentences. You are talking, not writing."
 )
-
-_WAKE_RE = re.compile(
-    r"\bmaquina\b|\bmaquinas\b|\bmáquina\b|\bmx\b|\bmax\b"
-    r"|\bchamba\b|\bchambing\b|\bchambo\b",
-    re.IGNORECASE)
-
-def has_wake_word(text: str) -> bool:
-    t = text.lower()
-    for a, b in [("á","a"),("é","e"),("í","i"),("ó","o"),("ú","u"),("ñ","n")]:
-        t = t.replace(a, b)
-    return bool(_WAKE_RE.search(t))
 
 
 class OllamaLLM(ILLM):

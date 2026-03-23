@@ -36,6 +36,14 @@ class MaxMemory(IMemory):
         schema = schema_path.read_text()
         with self._lock:
             self._conn.executescript(schema)
+            # Migrate existing databases — add columns if missing
+            cols = {r[1] for r in self._conn.execute("PRAGMA table_info(speakers)")}
+            if "role" not in cols:
+                self._conn.execute(
+                    "ALTER TABLE speakers ADD COLUMN role TEXT NOT NULL DEFAULT 'guest'")
+            if "preferred_lang" not in cols:
+                self._conn.execute(
+                    "ALTER TABLE speakers ADD COLUMN preferred_lang TEXT")
             self._conn.commit()
 
     # ── Speakers ──────────────────────────────────────────────────────────────
@@ -60,6 +68,45 @@ class MaxMemory(IMemory):
                 "SELECT name FROM speakers ORDER BY name"
             ).fetchall()
         return [r["name"] for r in rows]
+
+    def set_role(self, name: str, role: str) -> None:
+        """Set a speaker's role: owner, trusted, or guest."""
+        if role not in ("owner", "trusted", "guest"):
+            raise ValueError(f"invalid role: {role}")
+        sid = self.enroll_speaker(name)
+        with self._lock:
+            self._conn.execute(
+                "UPDATE speakers SET role = ? WHERE id = ?", (role, sid))
+            self._conn.commit()
+
+    def get_role(self, name: str) -> str:
+        """Get a speaker's role. Returns 'guest' if unknown."""
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT role FROM speakers WHERE name = ?", (name,)
+            ).fetchone()
+        return row["role"] if row else "guest"
+
+    def set_preferred_lang(self, name: str, lang: str) -> None:
+        """Set a speaker's preferred language (BCP 47 code)."""
+        sid = self.enroll_speaker(name)
+        with self._lock:
+            self._conn.execute(
+                "UPDATE speakers SET preferred_lang = ? WHERE id = ?", (lang, sid))
+            self._conn.commit()
+
+    def get_speaker_info(self, name: str) -> dict | None:
+        """Return full profile for a speaker, or None if not enrolled."""
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT id, name, role, preferred_lang, enrolled_at "
+                "FROM speakers WHERE name = ?", (name,)
+            ).fetchone()
+        if not row:
+            return None
+        info = dict(row)
+        info["preferences"] = self.get_preferences(name)
+        return info
 
     def forget_speaker(self, name: str) -> bool:
         """Remove speaker and all their data. Returns True if they existed."""
@@ -172,15 +219,27 @@ class MaxMemory(IMemory):
             for k, v in facts.items():
                 parts.append(f"  {k}: {v}")
 
-        speakers = self.list_speakers()
-        if speakers:
-            parts.append(f"\n== Known people: {', '.join(speakers)} ==")
+        # List known people with their roles
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT name, role FROM speakers ORDER BY name"
+            ).fetchall()
+        if rows:
+            people = [f"{r['name']} ({r['role']})" for r in rows]
+            parts.append(f"\n== Known people: {', '.join(people)} ==")
 
         if speaker_name:
-            prefs = self.get_preferences(speaker_name)
-            parts.append(f"\n== Current speaker: {speaker_name} ==")
-            for k, v in prefs.items():
-                parts.append(f"  {k}: {v}")
+            info = self.get_speaker_info(speaker_name)
+            if info:
+                role = info.get("role", "guest")
+                lang = info.get("preferred_lang")
+                parts.append(f"\n== Current speaker: {speaker_name} (role: {role}) ==")
+                if lang:
+                    parts.append(f"  preferred language: {lang}")
+                for k, v in info.get("preferences", {}).items():
+                    parts.append(f"  {k}: {v}")
+            else:
+                parts.append(f"\n== Current speaker: {speaker_name} (unknown) ==")
 
         return "\n".join(parts)
 

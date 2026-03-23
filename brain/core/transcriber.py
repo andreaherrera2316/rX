@@ -4,7 +4,7 @@
 # No PyTorch required. Binary at /opt/max/whisper.cpp/build/bin/whisper-cli.
 # Model at /opt/max/whisper.cpp/models/ggml-small.bin
 from __future__ import annotations
-import json, os, subprocess, tempfile, wave
+import json, os, subprocess
 from interfaces.transcriber import ITranscriber
 
 
@@ -16,14 +16,9 @@ class WhisperTranscriber(ITranscriber):
     """whisper.cpp subprocess transcriber. No torch. Works on Pi 4 aarch64."""
 
     def __init__(self, model: str = "small"):
-        self.model_name     = model
-        self._last_language = "en"
+        self.model_name = model
 
-    @property
-    def last_language(self) -> str:
-        return self._last_language
-
-    def transcribe(self, wav_path: str) -> str:
+    def transcribe(self, wav_path: str) -> tuple[str, str]:
         model_path = WHISPER_MODEL.format(model=self.model_name)
         try:
             result = subprocess.run(
@@ -45,19 +40,17 @@ class WhisperTranscriber(ITranscriber):
                 os.unlink(json_path)
                 segments = data.get("transcription", [])
                 text = " ".join(s.get("text", "").strip() for s in segments)
-                # language is in result.stderr or first segment
-                lang = data.get("result", {}).get("language", "en")
-                self._last_language = lang or "en"
-                return text.strip()
+                lang = data.get("result", {}).get("language", "en") or "en"
+                return text.strip(), lang
             # fallback: parse stdout
             lines = [l.strip() for l in result.stdout.splitlines() if l.strip()]
-            return " ".join(lines).strip()
+            return " ".join(lines).strip(), "en"
         except subprocess.TimeoutExpired:
             print("[transcriber] whisper timed out")
-            return ""
+            return "", "en"
         except Exception as e:
             print(f"[transcriber] error: {e}")
-            return ""
+            return "", "en"
 
     def is_available(self) -> bool:
         return (
@@ -67,12 +60,8 @@ class WhisperTranscriber(ITranscriber):
 
 
 class NullTranscriber(ITranscriber):
-    def transcribe(self, wav_path: str) -> str:
-        return ""
-
-    @property
-    def last_language(self) -> str:
-        return "en"
+    def transcribe(self, wav_path: str) -> tuple[str, str]:
+        return "", "en"
 
     def is_available(self) -> bool:
         return True
