@@ -28,6 +28,8 @@ from typing import TYPE_CHECKING
 
 from aiohttp import web
 
+from interfaces.gate import IGate, Identity
+
 if TYPE_CHECKING:
     from impl.speaker.mfcc_id import MFCCSpeakerID
     from interfaces.llm        import ILLM
@@ -62,7 +64,9 @@ class WorkshopAPI:
         speaker_id: "MFCCSpeakerID",
         events:     "IEventBus",
         brain_state: dict,    # mutable dict {"state": "LISTENING"} updated by brain
-        mqtt_client=None,     # paho MQTT client for relaying speak to Pi
+        mqtt=None,            # MQTTEventBus for relaying speak to Pi
+        gate: "IGate | None" = None,
+        gate_config: dict | None = None,
     ):
         self._llm         = llm
         self._tts         = tts
@@ -70,18 +74,50 @@ class WorkshopAPI:
         self._spk         = speaker_id
         self._events      = events
         self._state       = brain_state
-        self._mqtt        = mqtt_client
+        self._mqtt        = mqtt
+        self._gate        = gate
+        self._tokens      = (gate_config or {}).get("api_tokens", {})
 
     def _relay_speak(self, text: str, lang: str) -> None:
         """Publish speak command via MQTT so the Pi plays it on the BT speaker."""
-        # mqtt_client may be an MQTTEventBus (access ._client) or a paho Client
-        client = getattr(self._mqtt, '_client', self._mqtt)
-        if client:
+        if self._mqtt:
             try:
                 payload = _json.dumps({"text": text, "lang": lang})
-                client.publish("max/speak", payload, qos=0)
+                self._mqtt.publish("max/speak", payload)
             except Exception as e:
                 print(f"[api] mqtt relay error: {e}")
+
+    def _identity(self, request: web.Request) -> Identity:
+        """Extract identity from API request headers."""
+        token = None
+        auth = request.headers.get("Authorization", "")
+        if auth.startswith("Bearer "):
+            token = auth[7:].strip()
+        if not token:
+            token = request.headers.get("X-Api-Token", "").strip()
+
+        if token and token in self._tokens:
+            info = self._tokens[token]
+            return Identity(
+                name=info.get("name", "api"),
+                role=info.get("role", "guest"),
+                source="api_token",
+                pid=request.remote or "",
+            )
+
+        return Identity(
+            name=None, role="anonymous",
+            source="unknown", pid=request.remote or "",
+        )
+
+    def _require(self, action: str, request: web.Request) -> None:
+        """Gate check — raises HTTPForbidden if denied."""
+        if not self._gate:
+            return
+        ident = self._identity(request)
+        result = self._gate.check(action, ident)
+        if not result.allowed:
+            raise web.HTTPForbidden(reason=result.reason)
 
     def setup(self, app: web.Application) -> None:
         app.router.add_get ("/api/health",   self._health)
@@ -95,6 +131,7 @@ class WorkshopAPI:
     # ── GET /api/health ──────────────────────────────────────────────────────
 
     async def _health(self, request: web.Request) -> web.Response:
+        self._require("api.health", request)
         return web.json_response({
             "status":   "ok",
             "state":    self._state.get("state", "UNKNOWN"),
@@ -107,6 +144,7 @@ class WorkshopAPI:
     # Response: {"reply": "...", "speaker": null}
 
     async def _chat(self, request: web.Request) -> web.Response:
+        self._require("api.chat", request)
         try:
             body = await request.json()
         except Exception:
@@ -134,6 +172,7 @@ class WorkshopAPI:
     # Response: 200 OK — Max speaks through Pi speaker
 
     async def _speak(self, request: web.Request) -> web.Response:
+        self._require("api.speak", request)
         try:
             body = await request.json()
         except Exception:
@@ -156,6 +195,7 @@ class WorkshopAPI:
     # Response: {"profile_id": "andy", "name": "andy", "samples": 3, "status": "enrolled"}
 
     async def _enroll(self, request: web.Request) -> web.Response:
+        self._require("api.enroll", request)
         reader = await request.multipart()
 
         name      = None
@@ -212,6 +252,7 @@ class WorkshopAPI:
     # Send your voice → Max transcribes, identifies you, replies by name.
 
     async def _voice(self, request: web.Request) -> web.Response:
+        self._require("api.voice", request)
         reader    = await request.multipart()
         audio_tmp = None
 
@@ -240,9 +281,9 @@ class WorkshopAPI:
             f_spk = loop.run_in_executor(
                 None, self._spk.identify_all, audio_tmp)
 
-            text, matches = await asyncio.gather(f_stt, f_spk)
+            stt_result, matches = await asyncio.gather(f_stt, f_spk)
+            text, lang = stt_result
             text = (text or "").strip()
-            lang = getattr(self._transcriber, "last_language", "en") or "en"
 
         finally:
             _cleanup(audio_tmp)
@@ -282,6 +323,7 @@ class WorkshopAPI:
     # ── GET /api/profiles ────────────────────────────────────────────────────
 
     async def _profiles(self, request: web.Request) -> web.Response:
+        self._require("api.profiles", request)
         return web.json_response(self._spk.profiles())
 
 

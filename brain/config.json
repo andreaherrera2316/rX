@@ -63,6 +63,13 @@
         "static_dir": "web/out"
     },
 
+    "gate": {
+        "api_tokens": {},
+        "devices": {
+            "vps-relay": "trusted"
+        }
+    },
+
     "oled": {
         "enabled": false,
         "i2c_port": 1,

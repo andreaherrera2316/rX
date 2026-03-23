@@ -126,6 +126,13 @@ async def main() -> None:
         threshold    = float(spk_cfg.get("threshold", 0.80)),
     )
 
+    # ── Gate — action permission layer ────────────────────────────────────
+    from core.gate import Gate
+    gate_cfg = config.get("gate", {})
+    gate = Gate(memory=memory, events=events)
+    print(f"[gate] {len(gate_cfg.get('api_tokens', {}))} API tokens, "
+          f"{len(gate_cfg.get('devices', {}))} device allowlist entries")
+
     # ── Brain ────────────────────────────────────────────────────────────────
     from core.brain import Brain
     brain = Brain(
@@ -136,6 +143,7 @@ async def main() -> None:
         events     = events,
         config     = config,
         speaker_id = speaker_id,
+        gate       = gate,
     )
 
     # Wire text input from WebSocket → Pipeline
@@ -157,28 +165,45 @@ async def main() -> None:
         speaker_id  = speaker_id,
         events      = events,
         brain_state = brain_state,
-        mqtt_client = mqtt_bus,   # relay speak commands via MQTT (lazy ._client access)
+        mqtt        = mqtt_bus,
+        gate        = gate,
+        gate_config = gate_cfg,
     )
     ws_source.set_api_setup(workshop.setup)
 
     # ── MQTT speak listener — VPS relays "speak" commands to Pi speaker ─────
+    from interfaces.gate import Identity
+    mqtt_devices = gate_cfg.get("devices", {})
+
     def _on_mqtt_speak(client, userdata, msg):
         try:
             data = json.loads(msg.payload)
             text = data.get("text", "").strip()
             lang = data.get("lang", "en")
-            if text:
-                print(f"[mqtt] speak: {text[:60]}...")
-                tts.speak(text, lang)
+            if not text:
+                return
+
+            # Resolve identity from device field in payload
+            device = data.get("device", "")
+            device_role = mqtt_devices.get(device, "anonymous")
+            ident = Identity(
+                name=device if device_role != "anonymous" else None,
+                role=device_role,
+                source="device",
+                pid=device or "mqtt",
+            )
+            result = gate.check("mqtt.speak", ident)
+            if not result.allowed:
+                return
+
+            print(f"[mqtt] speak: {text[:60]}...")
+            tts.speak(text, lang)
         except Exception as e:
             print(f"[mqtt] speak error: {e}")
 
     # Start MQTT early so we can subscribe before brain.run()
     mqtt_bus.start()
-    if mqtt_bus._client:
-        mqtt_bus._client.subscribe("max/speak")
-        mqtt_bus._client.message_callback_add("max/speak", _on_mqtt_speak)
-        print("[mqtt] subscribed to max/speak (VPS relay)")
+    mqtt_bus.subscribe("max/speak", _on_mqtt_speak)
 
     print("[main] Max brain starting")
     print(f"[main] TCP ears on {audio_cfg['host']}:{audio_cfg['port']}")

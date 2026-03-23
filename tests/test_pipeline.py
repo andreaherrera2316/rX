@@ -11,12 +11,13 @@ from core.pipeline import Pipeline, has_wake_word
 from interfaces.event_bus import (Transcription, ReplyComplete, StateChange,
                                    TTSSpeaking, TTSDone, TTSInterrupted)
 from conftest import (MockEventBus, MockLLM, MockTTS, MockMemory,
-                      MockTranscriber, MockSpeakerID, silence_wav, loud_wav)
+                      MockTranscriber, MockSpeakerID, MockGate,
+                      silence_wav, loud_wav)
 
 
 def make_pipeline(tmp_path, *, text="hello max", lang="en",
                   speakers=None, llm_response="Got it.",
-                  tts=None, memory=None, events=None):
+                  tts=None, memory=None, events=None, gate=None):
     return Pipeline(
         llm         = MockLLM(response=llm_response),
         tts         = tts    or MockTTS(),
@@ -25,6 +26,7 @@ def make_pipeline(tmp_path, *, text="hello max", lang="en",
         transcriber = MockTranscriber(text=text, lang=lang),
         speaker_id  = MockSpeakerID(result=speakers or []),
         config      = {"memory": {"recordings_dir": str(tmp_path)}},
+        gate        = gate,
     ), events or MockEventBus()
 
 
@@ -173,3 +175,46 @@ def test_16bit_chunk_feeds_vad(tmp_path):
     p, _ = make_pipeline(tmp_path)
     silence_16bit = struct.pack("<256h", *([0] * 256))
     p.on_audio_chunk("ear_01", silence_16bit, "pcm_16bit_8khz")
+
+
+# ── Gate checks ────────────────────────────────────────────────────────────
+
+def test_gate_denied_skips_llm(tmp_path):
+    """When gate denies, pipeline should not call LLM or TTS."""
+    tts  = MockTTS()
+    gate = MockGate(allow=False)
+    p, _ = make_pipeline(tmp_path, text="hey max", tts=tts, gate=gate)
+
+    wav = loud_wav(tmp_path / "test.wav")
+    p._process(wav, 1.0, "ear_01")
+
+    assert tts.spoken == []
+    assert len(gate.checks) == 1
+    assert gate.checks[0][0] == "voice.respond"
+
+
+def test_gate_receives_speaker_identity(tmp_path):
+    """Gate should receive the identified speaker name."""
+    gate = MockGate(allow=True)
+    p, _ = make_pipeline(tmp_path, text="hey max",
+                          speakers=[("Andy", 0.95)], gate=gate)
+
+    wav = loud_wav(tmp_path / "test.wav")
+    p._process(wav, 1.0, "ear_01")
+
+    assert len(gate.checks) == 1
+    assert gate.checks[0][1].name == "Andy"
+    assert gate.checks[0][1].source == "voice"
+
+
+def test_gate_receives_anonymous_for_unknown(tmp_path):
+    """Unknown speaker should pass anonymous identity to gate."""
+    gate = MockGate(allow=True)
+    p, _ = make_pipeline(tmp_path, text="hey max", gate=gate)
+
+    wav = loud_wav(tmp_path / "test.wav")
+    p._process(wav, 1.0, "ear_01")
+
+    assert len(gate.checks) == 1
+    assert gate.checks[0][1].name is None
+    assert gate.checks[0][1].role == "anonymous"

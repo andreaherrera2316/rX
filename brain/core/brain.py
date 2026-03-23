@@ -14,6 +14,7 @@ from interfaces.tts          import ITTS
 from interfaces.memory       import IMemory
 from interfaces.transcriber  import ITranscriber
 from interfaces.speaker_id   import ISpeakerID
+from interfaces.gate         import IGate
 
 from core.pipeline  import Pipeline
 from core.registry  import PeripheralRegistry
@@ -44,6 +45,7 @@ class Brain:
         config:      dict,
         transcriber: ITranscriber | None = None,
         speaker_id:  ISpeakerID  | None = None,
+        gate:        IGate       | None = None,
     ):
         self._source   = source
         self._events   = events
@@ -71,6 +73,7 @@ class Brain:
             transcriber = transcriber,
             speaker_id  = speaker_id,
             config      = config,
+            gate        = gate,
         )
 
     async def run(self) -> None:

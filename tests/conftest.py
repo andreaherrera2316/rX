@@ -15,6 +15,7 @@ import pytest
 
 from interfaces.audio_source import IAudioSource
 from interfaces.event_bus    import IEventBus
+from interfaces.gate         import IGate, Identity, GateResult
 from interfaces.llm          import ILLM
 from interfaces.tts          import ITTS
 from interfaces.memory       import IMemory
@@ -90,12 +91,8 @@ class MockTranscriber(ITranscriber):
         self._text = text
         self._lang = lang
 
-    def transcribe(self, wav_path: str) -> str:
-        return self._text
-
-    @property
-    def last_language(self) -> str:
-        return self._lang
+    def transcribe(self, wav_path: str) -> tuple[str, str]:
+        return self._text, self._lang
 
     def is_available(self) -> bool:
         return True
@@ -121,6 +118,8 @@ class MockMemory(IMemory):
         self._facts:   dict[str, str] = {}
         self._prefs:   dict[str, dict] = {}
         self._speakers: list[str] = []
+        self._roles:   dict[str, str] = {}
+        self._langs:   dict[str, str] = {}
 
     def log_message(self, role, text, lang="en", speaker_name=None):
         self.messages.append({"role": role, "text": text, "lang": lang})
@@ -140,8 +139,31 @@ class MockMemory(IMemory):
         if name in self._speakers:
             self._speakers.remove(name)
             self._prefs.pop(name, None)
+            self._roles.pop(name, None)
+            self._langs.pop(name, None)
             return True
         return False
+
+    def set_role(self, name, role):
+        self.enroll_speaker(name)
+        self._roles[name] = role
+
+    def get_role(self, name):
+        return self._roles.get(name, "guest")
+
+    def set_preferred_lang(self, name, lang):
+        self.enroll_speaker(name)
+        self._langs[name] = lang
+
+    def get_speaker_info(self, name):
+        if name not in self._speakers:
+            return None
+        return {
+            "name": name,
+            "role": self._roles.get(name, "guest"),
+            "preferred_lang": self._langs.get(name),
+            "preferences": self.get_preferences(name),
+        }
 
     def set_fact(self, key, value):
         self._facts[key] = value
@@ -157,6 +179,23 @@ class MockMemory(IMemory):
 
     def context_for(self, speaker_name=None):
         return ""
+
+
+class MockGate(IGate):
+    """Test gate — allows everything by default, records all checks."""
+
+    def __init__(self, allow: bool = True):
+        self._allow = allow
+        self.checks: list[tuple[str, Identity]] = []
+
+    def check(self, action: str, identity: Identity) -> GateResult:
+        self.checks.append((action, identity))
+        return GateResult(
+            allowed=self._allow,
+            action=action,
+            identity=identity,
+            reason="" if self._allow else "mock denied",
+        )
 
 
 class ControllableAudioSource(IAudioSource):
@@ -223,6 +262,10 @@ def speaker_id() -> MockSpeakerID:
 @pytest.fixture
 def memory() -> MockMemory:
     return MockMemory()
+
+@pytest.fixture
+def gate() -> MockGate:
+    return MockGate()
 
 @pytest.fixture
 def source() -> ControllableAudioSource:

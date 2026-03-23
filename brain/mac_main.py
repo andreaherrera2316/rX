@@ -83,6 +83,10 @@ async def main() -> None:
 
     events = CompositeEventBus([CursesEventBus(), PrintEventBus()])
 
+    # ── Gate — action permission layer ──────────────────────────────────────
+    from core.gate import Gate
+    gate = Gate(memory=memory, events=events)
+
     # ── Brain ─────────────────────────────────────────────────────────────────
     from core.brain import Brain
     brain = Brain(
@@ -92,6 +96,7 @@ async def main() -> None:
         memory = memory,
         events = events,
         config = config,
+        gate   = gate,
     )
 
     print("[mac_main] Max brain starting (Mac dev mode)")
