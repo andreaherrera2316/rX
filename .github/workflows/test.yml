@@ -1,0 +1,45 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'brain/**'
+      - 'tests/**'
+      - '.github/workflows/test.yml'
+  pull_request:
+    paths:
+      - 'brain/**'
+      - 'tests/**'
+      - '.github/workflows/test.yml'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install test dependencies
+        run: |
+          pip install --no-cache-dir \
+            pytest>=8.0 \
+            pytest-asyncio>=0.23 \
+            numpy \
+            scipy \
+            soundfile \
+            aiohttp>=3.9 \
+            paho-mqtt>=2.0 \
+            langdetect
+
+      - name: Run tests
+        working-directory: .
+        env:
+          PYTHONPATH: brain
+        run: pytest tests/ --ignore=tests/test_api_live.py -q
