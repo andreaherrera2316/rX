@@ -17,6 +17,9 @@ pyserial                     # Serial audio source (drone-pico USB)
 paho-mqtt>=2.0               # MQTT event bus
 aiohttp>=3.9                 # WebSocket server + static file serving (phone app)
 
+# ── Language detection ───────────────────────────────────────────────────────
+langdetect                       # auto-detect text language for TTS voice selection
+
 # ── LLM providers ─────────────────────────────────────────────────────────────
 google-generativeai>=0.8     # Gemini API (provider=gemini in config.json)
 

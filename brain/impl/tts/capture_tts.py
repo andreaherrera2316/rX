@@ -42,7 +42,7 @@ class CaptureTTS(ITTS):
         import tempfile
         tmp = None
         try:
-            model = self._get_model_path(lang)
+            model = self._get_model_path(text, lang)
             piper_bin = self._get_piper_bin()
 
             # Generate raw PCM from piper
@@ -146,7 +146,10 @@ class CaptureTTS(ITTS):
             return self._inner._piper_bin()
         return "piper"
 
-    def _get_model_path(self, lang: str) -> str:
+    def _get_model_path(self, text: str, lang: str) -> str:
+        """Resolve voice model — delegates to inner TTS auto-detect if available."""
+        if hasattr(self._inner, "resolve_voice"):
+            return self._inner.resolve_voice(text, lang)
         if hasattr(self._inner, "VOICES") and hasattr(self._inner, "_models_dir"):
             voices = self._inner.VOICES
             default = getattr(self._inner, "DEFAULT", "en_GB-cori-high.onnx")
