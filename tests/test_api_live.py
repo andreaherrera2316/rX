@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Live integration tests for Max Workshop API.
-Hits the real VPS at 168.231.113.54:8080.
+Hits the Pi via Tailscale Funnel at maxine.taild65dbd.ts.net.
 
 Usage:
     python3 tests/test_api_live.py              # test VPS
@@ -22,7 +22,7 @@ import requests
 
 # ── Config ────────────────────────────────────────────────────────────────────
 
-BASE = "https://maxine.srv920982.hstgr.cloud"
+BASE = "https://maxine.taild65dbd.ts.net"
 if len(sys.argv) > 1 and "localhost" in sys.argv[1]:
     BASE = "http://localhost:8080"
 elif len(sys.argv) > 1 and not sys.argv[1].startswith("-"):

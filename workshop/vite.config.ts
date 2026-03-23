@@ -11,7 +11,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://168.231.113.54:8080',
+        target: 'https://maxine.taild65dbd.ts.net',
         changeOrigin: true,
       },
     },
